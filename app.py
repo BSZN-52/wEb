@@ -14,7 +14,7 @@ except ImportError as e:
     exit(1)
 
 app = Flask(__name__)
-app.config['SECRET_KEY'] = 'your-secret-key-here-change-this-123456'
+app.config['SECRET_KEY'] = 'Brasil&-^'
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///database.db'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
