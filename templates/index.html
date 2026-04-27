@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-theme="{{ user_theme }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,64 +7,333 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-    <div class="container">
-        <header>
+<div class="container">
+    <header>
+        <div class="header-top">
             <h1>🎬 Каталог фильмов</h1>
-            <p class="subtitle">Коллекция из {{ total_movies }} лучших фильмов всех времён</p>
-            <nav class="header-nav">
-                {% if current_user.is_authenticated %}
-                    <span>Привет, {{ current_user.username }}!</span>
-                    <a href="{{ url_for('profile') }}">Профиль</a>
-                    <a href="{{ url_for('logout') }}">Выход</a>
-                {% else %}
-                    <a href="{{ url_for('login') }}">Вход</a>
-                    <a href="{{ url_for('register') }}">Регистрация</a>
-                {% endif %}
-            </nav>
-        </header>
-
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                {% for category, message in messages %}
-                    <div class="alert alert-{{ category }}">{{ message }}</div>
-                {% endfor %}
-            {% endif %}
-        {% endwith %}
-
-        <div class="search-section">
-            <form method="GET" action="/" class="search-form">
-                <input type="text" name="search" placeholder="Поиск..." value="{{ search_query }}" class="search-input">
-                <button type="submit" class="search-btn">🔍 Найти</button>
+            {% if current_user.is_authenticated %}
+            <form method="POST" action="{{ url_for('toggle_theme') }}" class="theme-toggle">
+                <input type="hidden" name="theme" value="{% if user_theme == 'light' %}dark{% else %}light{% endif %}">
+                <button type="submit" class="theme-btn">
+                    {% if user_theme == 'light' %}🌙 Темная{% else %}☀️ Светлая{% endif %}
+                </button>
             </form>
-
-            <div class="filter-section">
-                <label>Сортировка:</label>
-                <a href="/?sort=rating{% if search_query %}&search={{ search_query }}{% endif %}" 
-                   class="filter-btn {% if sort_by == 'rating' %}active{% endif %}">⭐ По рейтингу</a>
-                <a href="/?sort=year{% if search_query %}&search={{ search_query }}{% endif %}" 
-                   class="filter-btn {% if sort_by == 'year' %}active{% endif %}">📅 По году</a>
-                <a href="/?sort=title{% if search_query %}&search={{ search_query }}{% endif %}" 
-                   class="filter-btn {% if sort_by == 'title' %}active{% endif %}">🔤 По названию</a>
-            </div>
+            {% endif %}
         </div>
+        <p class="subtitle">Коллекция из {{ total_movies }} лучших фильмов</p>
+        <nav class="header-nav">
+            {% if current_user.is_authenticated %}
+            <span class="user-greeting">Привет, {{ current_user.username }}!</span>
+            <a href="{{ url_for('profile') }}">Профиль</a>
+            <a href="{{ url_for('logout') }}">Выход</a>
+            {% else %}
+            <a href="{{ url_for('login') }}">Вход</a>
+            <a href="{{ url_for('register') }}">Регистрация</a>
+            {% endif %}
+        </nav>
+    </header>
 
-        <div class="movies-grid">
-            {% for movie in movies %}
-            <div class="movie-card">
-                <div class="movie-header">
-                    <h2 class="movie-title">{{ movie.title }}</h2>
-                    <span class="rating excellent">⭐ {{ movie.rating }}</span>
-                </div>
-                <div class="movie-info">
-                    <p><strong>Год:</strong> {{ movie.year }}</p>
-                    <p><strong>Жанр:</strong> <span class="genre-tag">{{ movie.genre }}</span></p>
-                </div>
-                <div class="movie-actions">
-                    <a href="{{ url_for('movie_detail', movie_id=movie.id) }}" class="btn-view">Подробнее</a>
-                </div>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    {% for category, message in messages %}
+    <div class="alert alert-{{ category }}">{{ message }}</div>
+    {% endfor %}
+    {% endif %}
+    {% endwith %}
+
+    <div class="search-section">
+        <form method="GET" action="/" class="search-form" id="searchForm">
+            <div class="search-wrapper">
+                <input type="text"
+                       name="search"
+                       id="searchInput"
+                       placeholder="Начните вводить название или жанр..."
+                       value="{{ search_query }}"
+                       class="search-input"
+                       autocomplete="off">
+                <button type="submit" class="search-btn">🔍</button>
+                <div id="searchResults" class="search-results"></div>
             </div>
-            {% endfor %}
+        </form>
+
+        <div class="filter-section">
+            <label>Сортировка:</label>
+            <a href="/?sort=rating{% if search_query %}&search={{ search_query }}{% endif %}"
+               class="filter-btn {% if sort_by == 'rating' %}active{% endif %}">⭐ IMDB</a>
+            <a href="/?sort=user_rating{% if search_query %}&search={{ search_query }}{% endif %}"
+               class="filter-btn {% if sort_by == 'user_rating' %}active{% endif %}">👥 Пользователи</a>
+            <a href="/?sort=year{% if search_query %}&search={{ search_query }}{% endif %}"
+               class="filter-btn {% if sort_by == 'year' %}active{% endif %}">📅 Год</a>
+            <a href="/?sort=title{% if search_query %}&search={{ search_query }}{% endif %}"
+               class="filter-btn {% if sort_by == 'title' %}active{% endif %}">🔤 Название</a>
         </div>
     </div>
-</body>
-</html>
+
+    {% if search_query %}
+    <div class="search-info">
+        <p>Найдено: <strong>{{ total_movies }}</strong></p>
+        <a href="/" class="clear-search">✖ Очистить</a>
+    </div>
+    {% endif %}
+
+    <div class="movies-grid">
+        {% if movies %}
+        {% for movie in movies %}
+        <div class="movie-card">
+            <div class="movie-header">
+                <h2 class="movie-title">{{ movie.title }}</h2>
+                <span class="rating {% if movie.rating >= 8.5 %}excellent{% elif movie.rating >= 8.0 %}good{% elif movie.rating >= 7.0 %}average{% else %}low{% endif %}">
+                            ⭐ {{ movie.rating }}
+                        </span>
+            </div>
+            <div class="movie-info">
+                <p><strong>Год:</strong> {{ movie.year }}</p>
+                <p><strong>Жанр:</strong> <span class="genre-tag">{{ movie.genre }}</span></p>
+                {% if movie.user_rating %}
+                <p><strong>Оценка пользователей:</strong>
+                    <span class="user-rating">👥 {{ movie.user_rating }}/10</span>
+                    <span class="comments-count">({{ movie.comments_count }} отз.)</span>
+                </p>
+                {% else %}
+                <p><strong>Отзывов:</strong> <span class="no-reviews">Пока нет</span></p>
+                {% endif %}
+            </div>
+            <div class="movie-actions">
+                <a href="{{ url_for('movie_detail', movie_id=movie.id) }}" class="btn-view">
+                    Подробнее
+                </a>
+                {% if movie.trailer %}
+                <button type="button" onclick="openTrailer('{{ movie.trailer }}')" class="btn-trailer">
+                    ▶️ Трейлер
+                </button>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="no-results">
+            <h2>😢 Ничего не найдено</h2>
+            <p>Попробуйте изменить запрос</p>
+            <a href="/" class="back-btn">Вернуться</a>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if total_pages > 1 %}
+    <div class="pagination">
+        {% if current_page > 1 %}
+        <a href="/?page={{ current_page - 1 }}{% if search_query %}&search={{ search_query }}{% endif %}&sort={{ sort_by }}"
+           class="page-btn">« Назад</a>
+        {% endif %}
+
+        {% for page_num in range(1, total_pages + 1) %}
+        {% if page_num == current_page %}
+        <span class="page-btn active">{{ page_num }}</span>
+        {% elif page_num == 1 or page_num == total_pages or (page_num >= current_page - 2 and page_num <= current_page +
+        2) %}
+        <a href="/?page={{ page_num }}{% if search_query %}&search={{ search_query }}{% endif %}&sort={{ sort_by }}"
+           class="page-btn">{{ page_num }}</a>
+        {% elif page_num == current_page - 3 or page_num == current_page + 3 %}
+        <span class="page-dots">...</span>
+        {% endif %}
+        {% endfor %}
+
+        {% if current_page < total_pages %}
+        <a href="/?page={{ current_page + 1 }}{% if search_query %}&search={{ search_query }}{% endif %}&sort={{ sort_by }}"
+           class="page-btn">Вперёд »</a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <footer>
+        <p>© 2026 Каталог фильмов | Всего: {{ total_movies }}</p>
+    </footer>
+</div>
+
+
+<div id="trailerModal"
+     style="display:none; position:fixed; z-index:9999; left:0; top:0; width:100%; height:100%; background:rgba(0,0,0,0.95); justify-content:center; align-items:center;">
+    <div style="position:relative; width:90%; max-width:1000px;">
+        <button onclick="closeTrailer()"
+                style="position:absolute; top:-50px; right:0; background:red; color:white; border:none; width:50px; height:50px; border-radius:50%; font-size:30px; cursor:pointer;">
+            &times;
+        </button>
+        <iframe id="trailerFrame" width="100%" height="600" frameborder="0" allowfullscreen></iframe>
+    </div>
+</div>
+
+<script>
+    function openTrailer(url) {
+        document.getElementById('trailerModal').style.display = 'flex';
+        document.getElementById('trailerFrame').src = url + '?autoplay=1';
+    }
+
+    function closeTrailer() {
+        document.getElementById('trailerModal').style.display = 'none';
+        document.getElementById('trailerFrame').src = '';
+    }
+</script>
+<script>
+    console.log('Скрипт загружен');
+
+    // Live поиск
+    const searchInput = document.getElementById('searchInput');
+    const searchResults = document.getElementById('searchResults');
+    let searchTimeout;
+
+    if (searchInput) {
+        searchInput.addEventListener('input', function() {
+            clearTimeout(searchTimeout);
+            const query = this.value.trim();
+
+            if (query.length < 2) {
+                searchResults.style.display = 'none';
+                return;
+            }
+
+            searchTimeout = setTimeout(() => {
+                fetch(/api/search?q=${encodeURIComponent(query)})
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.length > 0) {
+                            searchResults.innerHTML = data.map(movie =>
+                                <a href="/movie/${movie.id}" class="search-result-item">
+                                    <div class="result-info">
+                                        <strong>${movie.title}</strong>
+                                        <span class="result-meta">${movie.year} • ${movie.genre}</span>
+                                    </div>
+                                    <div class="result-ratings">
+                                        <span class="result-rating">⭐ ${movie.rating}</span>
+                                        ${movie.user_rating ? <span class="result-user-rating">👥 ${movie.user_rating}</span> : ''}
+                                    </div>
+                                </a>
+                            ).join('');
+                            searchResults.style.display = 'block';
+                        } else {
+                            searchResults.style.display = 'none';
+                        }
+                    })
+                    .catch(error => console.error('Ошибка поиска:', error));
+            }, 300);
+        });
+
+        document.addEventListener('click', function(e) {
+            if (!searchInput.contains(e.target) && !searchResults.contains(e.target)) {
+                searchResults.style.display = 'none';
+            }
+        });
+    }
+
+    // Функции трейлера с подробным логированием
+    function openTrailer(url) {
+        console.log('=== ОТКРЫТИЕ ТРЕЙЛЕРА ===');
+        console.log('URL:', url);
+
+        const modal = document.getElementById('trailerModal');
+        const iframe = document.getElementById('trailerFrame');
+
+        console.log('Modal найден:', !!modal);
+        console.log('Iframe найден:', !!iframe);
+
+        if (!modal) {
+            alert('ОШИБКА: Модальное окно не найдено!');
+            return;
+        }
+
+        if (!iframe) {
+            alert('ОШИБКА: iframe не найден!');
+            return;
+        }
+
+        if (!url  url === 'None'  url === '' || url === 'null') {
+            alert('У этого фильма нет трейлера');
+            return;
+        }
+
+        try {
+            // Очищаем iframe перед загрузкой
+            iframe.src = '';
+
+            // Небольшая задержка перед установкой нового URL
+            setTimeout(function() {
+                // Добавляем параметры для автозапуска и скрытия рекомендаций
+                let videoUrl = url;
+
+                // Проверяем, что это YouTube URL
+                if (!videoUrl.includes('youtube.com/embed/')) {
+                    console.error('Неверный формат URL:', videoUrl);
+                    alert('Неверная ссылка на трейлер');
+                    return;
+                }
+
+                // Добавляем параметры
+                if (videoUrl.includes('?')) {
+                    videoUrl += '&autoplay=1&rel=0&modestbranding=1';
+                } else {videoUrl += '?autoplay=1&rel=0&modestbranding=1';
+                }
+
+                console.log('Финальный URL:', videoUrl);
+
+                iframe.src = videoUrl;
+                modal.style.display = 'flex';
+                document.body.style.overflow = 'hidden';
+
+                console.log('Трейлер успешно открыт');
+
+                // Проверка через 2 секунды
+                setTimeout(function() {
+                    if (iframe.src === '') {
+                        console.error('iframe src пустой после установки!');
+                        alert('Не удалось загрузить трейлер');
+                        closeTrailer();
+                    } else {
+                        console.log('iframe src установлен:', iframe.src);
+                    }
+                }, 2000);
+
+            }, 100);
+
+        } catch (error) {
+            console.error('ОШИБКА при открытии трейлера:', error);
+            alert('Произошла ошибка: ' + error.message);
+        }
+    }
+
+    function closeTrailer() {
+        console.log('Закрытие трейлера');
+
+        const modal = document.getElementById('trailerModal');
+        const iframe = document.getElementById('trailerFrame');
+
+        if (iframe) {
+            iframe.src = '';
+        }
+
+        if (modal) {
+            modal.style.display = 'none';
+        }
+
+        document.body.style.overflow = 'auto';
+    }
+
+    // Закрытие по ESC
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            closeTrailer();
+        }
+    });
+
+    // Проверка при загрузке страницы
+    window.addEventListener('load', function() {
+        console.log('=== ПРОВЕРКА ЭЛЕМЕНТОВ ===');
+        console.log('Модальное окно:', document.getElementById('trailerModal'));
+        console.log('iframe:', document.getElementById('trailerFrame'));
+
+        // Тестовая кнопка (временно для отладки)
+        const testBtn = document.querySelector('.btn-trailer');
+        if (testBtn) {
+            console.log('Первая кнопка трейлера найдена:', testBtn);
+            console.log('onclick:', testBtn.getAttribute('onclick'));
+        }
+    });
+</script>

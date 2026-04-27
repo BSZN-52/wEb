@@ -1,14 +1,16 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-theme="light">
 <head>
     <meta charset="UTF-8">
-    <title>Регистрация</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Регистрация - Каталог фильмов</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
     <div class="auth-container">
         <div class="auth-box">
             <h1>🎬 Регистрация</h1>
+
             {% with messages = get_flashed_messages(with_categories=true) %}
                 {% if messages %}
                     {% for category, message in messages %}
@@ -16,28 +18,36 @@
                     {% endfor %}
                 {% endif %}
             {% endwith %}
-            <form method="POST">
+
+            <form method="POST" action="{{ url_for('register') }}">
                 <div class="form-group">
-                    <label>Имя пользователя</label>
-                    <input type="text" name="username" required minlength="3">
+                    <label for="username">Имя пользователя</label>
+                    <input type="text" id="username" name="username" required autofocus minlength="3">
+                    <small>Минимум 3 символа</small>
                 </div>
+
                 <div class="form-group">
-                    <label>Email</label>
-                    <input type="email" name="email" required>
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" required>
                 </div>
+
                 <div class="form-group">
-                    <label>Пароль</label>
-                    <input type="password" name="password" required minlength="6">
+                    <label for="password">Пароль</label>
+                    <input type="password" id="password" name="password" required minlength="6">
+                    <small>Минимум 6 символов</small>
                 </div>
+
                 <div class="form-group">
-                    <label>Подтвердите пароль</label>
-                    <input type="password" name="confirm_password" required>
+                    <label for="confirm_password">Подтвердите пароль</label>
+                    <input type="password" id="confirm_password" name="confirm_password" required>
                 </div>
+
                 <button type="submit" class="btn-primary">Зарегистрироваться</button>
             </form>
+
             <div class="auth-links">
-                <p><a href="{{ url_for('login') }}">Уже есть аккаунт?</a></p>
-                <p><a href="{{ url_for('index') }}">← На главную</a></p>
+                <p>Уже есть аккаунт? <a href="{{ url_for('login') }}">Войти</a></p>
+                <p><a href="{{ url_for('index') }}">← Вернуться на главную</a></p>
             </div>
         </div>
     </div>
