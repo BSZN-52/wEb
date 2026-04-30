@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="{{ user_theme }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Админ-панель</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>🔧 Админ-панель</h1>
+        <nav class="header-nav">
+            <a href="{{ url_for('index') }}">← На главную</a>
+            <a href="{{ url_for('logout') }}">Выход</a>
+        </nav>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    {% for category, message in messages %}
+    <div class="alert alert-{{ category }}">{{ message }}</div>
+    {% endfor %}
+    {% endif %}
+    {% endwith %}
+
+    <div class="admin-section">
+        <h2>Добавить фильм</h2>
+        <form method="POST" action="{{ url_for('admin_add_movie') }}" class="admin-form">
+            <div class="form-group">
+                <label for="title">Название фильма:</label>
+                <input type="text" id="title" name="title" required>
+            </div>
+
+            <div class="form-group">
+                <label for="year">Год выпуска:</label>
+                <input type="number" id="year" name="year" min="1900" max="2030" required>
+            </div>
+
+            <div class="form-group">
+                <label for="rating">Рейтинг IMDB (0-10):</label>
+                <input type="number" id="rating" name="rating" min="0" max="10" step="0.1" required>
+            </div>
+
+            <div class="form-group">
+                <label for="genre">Жанр:</label>
+                <select id="genre" name="genre" required>
+                    <option value="">Выберите жанр</option>
+                    <option value="Драма">Драма</option>
+                    <option value="Комедия">Комедия</option>
+                    <option value="Боевик">Боевик</option>
+                    <option value="Фантастика">Фантастика</option>
+                    <option value="Фэнтези">Фэнтези</option>
+                    <option value="Триллер">Триллер</option>
+                    <option value="Ужасы">Ужасы</option>
+                    <option value="Криминал">Криминал</option>
+                    <option value="Мультфильм">Мультфильм</option>
+                    <option value="Приключения">Приключения</option>
+                    <option value="Военный">Военный</option>
+                    <option value="Вестерн">Вестерн</option>
+                    <option value="Мюзикл">Мюзикл</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="trailer">Ссылка на трейлер (YouTube embed):</label>
+                <input type="url" id="trailer" name="trailer" placeholder="https://www.youtube.com/embed/...">
+                <small>Формат: https://www.youtube.com/embed/VIDEO_ID</small>
+            </div>
+
+            <button type="submit" class="btn-submit">➕ Добавить фильм</button>
+        </form>
+    </div>
+
+    <div class="admin-section">
+        <h2>Список фильмов ({{ movies|length }})</h2>
+        <div class="admin-movies-list">
+            {% for movie in movies %}
+            <div class="admin-movie-item">
+                <div class="admin-movie-info">
+                    <strong>{{ movie.title }}</strong>
+                    <span class="admin-movie-meta">{{ movie.year }} • {{ movie.genre }} • ⭐ {{ movie.rating }}</span>
+                </div>
+                <div class="admin-movie-actions">
+                    <form method="POST" action="{{ url_for('admin_delete_movie', movie_id=movie.id) }}"
+                          style="display: inline;">
+                        <button type="submit" class="btn-delete-admin"
+                                onclick="return confirm('Удалить фильм {{ movie.title }}?')">
+                            🗑️ Удалить
+                        </button>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+</body>
+</html>

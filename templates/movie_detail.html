@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="{{ user_theme }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ movie.title }} - Каталог фильмов</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-top">
+                <h1>🎬 Каталог фильмов</h1>
+                {% if current_user.is_authenticated %}
+                <form method="POST" action="{{ url_for('toggle_theme') }}" class="theme-toggle">
+                    <input type="hidden" name="theme" value="{% if user_theme == 'light' %}dark{% else %}light{% endif %}">
+                    <button type="submit" class="theme-btn">
+                        {% if user_theme == 'light' %}🌙 Темная{% else %}☀️ Светлая{% endif %}
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+            <nav class="header-nav">
+                <a href="{{ url_for('index') }}">← Назад к списку</a>
+                {% if current_user.is_authenticated %}
+                    <a href="{{ url_for('profile') }}">Профиль</a>
+                    <a href="{{ url_for('logout') }}">Выход</a>
+                {% else %}
+                    <a href="{{ url_for('login') }}">Вход</a>
+                    <a href="{{ url_for('register') }}">Регистрация</a>
+                {% endif %}
+            </nav>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="movie-detail">
+            <div class="movie-detail-header">
+                <div class="movie-detail-info">
+                    <h1>{{ movie.title }}</h1>
+                    <div class="movie-meta">
+                        <span class="year">📅 {{ movie.year }}</span>
+                        <span class="genre-tag">{{ movie.genre }}</span>
+                        <span class="rating excellent">⭐ {{ movie.rating }}</span>
+                    </div>
+                </div>
+
+                {% if movie.trailer %}
+                <div class="trailer-section">
+                    <button type="button" onclick="openTrailer('{{ movie.trailer }}')" class="btn-trailer-large">
+                        ▶️ Смотреть трейлер
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="stats-section">
+                <div class="stat-item">
+                    <span class="stat-label">Рейтинг IMDB</span>
+                    <span class="stat-value">⭐ {{ movie.rating }}/10</span>
+                </div>
+                {% if stats.avg_rating %}
+                <div class="stat-item">
+                    <span class="stat-label">Оценка пользователей</span>
+                    <span class="stat-value user-rating">👥 {{ "%.1f"|format(stats.avg_rating) }}/10</span>
+                </div>
+                {% endif %}
+                <div class="stat-item">
+                    <span class="stat-label">Отзывов</span>
+                    <span class="stat-value">💬 {{ stats.comments_count }}</span>
+                </div>
+            </div>
+
+            {% if current_user.is_authenticated %}
+            <div class="comment-form-section">
+                <h2>Оставить отзыв</h2>
+                <form method="POST" action="{{ url_for('add_comment', movie_id=movie.id) }}" class="comment-form">
+                    <div class="form-group">
+                        <label for="rating">Ваша оценка:</label>
+                        <div class="rating-input">
+                            {% for i in range(1, 11) %}
+                            <input type="radio" name="rating" id="rating{{ i }}" value="{{ i }}" required>
+                            <label for="rating{{ i }}">{{ i }}</label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="content">Ваш отзыв:</label>
+                        <textarea name="content" id="content" rows="5" required
+                                  maxlength="1000"
+                                  placeholder="Поделитесь своим мнением о фильме..."></textarea>
+                        <small class="char-counter"><span id="charCount">0</span>/1000 символов</small>
+                    </div>
+                    <button type="submit" class="btn-submit">📝 Отправить отзыв</button>
+                </form>
+            </div>
+            {% else %}
+            <div class="login-prompt">
+                <p>Чтобы оставить отзыв, пожалуйста, <a href="{{ url_for('login') }}">войдите</a> или <a href="{{ url_for('register') }}">зарегистрируйтесь</a></p>
+            </div>
+            {% endif %}
+
+            <div class="comments-section">
+                <h2>Отзывы ({{ stats.comments_count }})</h2>
+                {% if comments %}
+                    {% for comment in comments %}
+                    <div class="comment">
+                        <div class="comment-header">
+                            <div class="comment-author-info">
+                                <span class="comment-author">👤 {{ comment.author.username }}</span>
+                                <span class="comment-rating">⭐ {{ comment.rating }}/10</span>
+                            </div>
+                            <div class="comment-meta">
+                                <span class="comment-date">{{ comment.created_at.strftime('%d.%m.%Y %H:%M') }}</span>
+                                {% if current_user.is_authenticated and current_user.id == comment.user_id %}
+                                <form method="POST" action="{{ url_for('delete_comment', comment_id=comment.id) }}" style="display:inline;">
+                                    <button type="submit" class="btn-delete" onclick="return confirm('Удалить отзыв?')">
+                                        🗑️
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="comment-content {% if comment.content|length > 300 %}long-comment{% endif %}"
+                             data-full="{{ comment.content }}">
+                            <div class="comment-text">
+                                {% if comment.content|length > 300 %}
+                                    {{ comment.content[:300] }}...
+                                {% else %}
+                                    {{ comment.content }}
+                                {% endif %}
+                            </div>
+                            {% if comment.content|length > 300 %}
+                            <button class="toggle-comment" onclick="toggleComment(this)">
+                                Показать полностью
+                            </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="no-comments">Отзывов пока нет. Будьте первым!</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <footer>
+            <p>© 2024 Каталог фильмов</p>
+        </footer>
+    </div>
+
+    <!-- Модальное окно для трейлера -->
+    <div id="trailerModal" class="modal" style="display: none;">
+        <div class="modal-overlay" onclick="closeTrailer()"></div>
+        <div class="modal-content">
+            <button class="close-modal" onclick="closeTrailer()">&times;</button>
+            <div class="video-wrapper">
+                <iframe id="trailerFrame"
+                        width="100%"
+                        height="100%"
+                        frameborder="0"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                        allowfullscreen>
+                </iframe>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        console.log('Страница фильма загружена');
+
+        // Счетчик символов
+        const textarea = document.getElementById('content');
+        const charCount = document.getElementById('charCount');
+
+        if (textarea && charCount) {
+            textarea.addEventListener('input', function() {
+                charCount.textContent = this.value.length;
+
+                if (this.value.length >= 1000) {
+                    charCount.style.color = '#dc3545';
+                } else if (this.value.length >= 900) {
+                    charCount.style.color = '#ffc107';
+                } else {
+                    charCount.style.color = 'inherit';
+                }
+            });
+        }
+
+        // Разворот длинных комментариев
+        function toggleComment(btn) {
+            const commentContent = btn.parentElement;
+            const commentText = commentContent.querySelector('.comment-text');
+            const fullText = commentContent.dataset.full;
+
+            if (btn.textContent === 'Показать полностью') {
+                commentText.textContent = fullText;
+                btn.textContent = 'Свернуть';
+            } else {
+                commentText.textContent = fullText.substring(0, 300) + '...';
+                btn.textContent = 'Показать полностью';
+            }
+        }
+
+        // Функции трейлера
+        function openTrailer(url) {
+            console.log('=== ОТКРЫТИЕ ТРЕЙЛЕРА (страница фильма) ===');
+            console.log('URL:', url);
+
+            const modal = document.getElementById('trailerModal');
+            const iframe = document.getElementById('trailerFrame');
+
+            console.log('Modal найден:', !!modal);
+            console.log('Iframe найден:', !!iframe);
+
+            if (!modal) {
+                console.error('Модальное окно не найдено!');
+                alert('ОШИБКА: Модальное окно не найдено!');
+                return;
+            }
+
+            if (!iframe) {
+                console.error('iframe не найден!');
+                alert('ОШИБКА: iframe не найден!');
+                return;
+            }
+
+            if (!url || url === 'None' || url === '' || url === 'null') {
+                alert('У этого фильма нет трейлера');
+                return;
+            }
+
+            try {
+                // Очищаем iframe
+                iframe.src = '';
+
+                setTimeout(function() {
+                    let videoUrl = url;
+
+                    // Проверяем формат URL
+                    if (!videoUrl.includes('youtube.com/embed/')) {
+                        console.error('Неверный формат URL:', videoUrl);
+                        alert('Неверная ссылка на трейлер');
+                        return;
+                    }
+
+                    // Добавляем параметры
+                    if (videoUrl.includes('?')) {
+                        videoUrl += '&autoplay=1&rel=0&modestbranding=1';
+                    } else {
+                        videoUrl += '?autoplay=1&rel=0&modestbranding=1';
+                    }
+
+                    console.log('Финальный URL:', videoUrl);
+
+                    iframe.src = videoUrl;
+                    modal.style.display = 'flex';
+                    document.body.style.overflow = 'hidden';
+
+                    console.log('Трейлер должен открыться');
+
+                    // Проверка через 2 секунды
+                    setTimeout(function() {
+                        if (iframe.src === '') {
+                            console.error('iframe src пустой!');
+                            alert('Не удалось загрузить трейлер');
+                            closeTrailer();
+                        } else {
+                            console.log('iframe src:', iframe.src);
+                        }
+                    }, 2000);
+
+                }, 100);
+
+            } catch (error) {
+                console.error('ОШИБКА:', error);
+                alert('Произошла ошибка: ' + error.message);
+            }
+        }
+
+        function closeTrailer() {
+            console.log('Закрытие трейлера');
+
+            const modal = document.getElementById('trailerModal');
+            const iframe = document.getElementById('trailerFrame');
+
+            if (iframe) {
+                iframe.src = '';
+            }
+
+            if (modal) {
+                modal.style.display = 'none';
+            }
+
+            document.body.style.overflow = 'auto';
+        }
+
+        // Закрытие по ESC
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeTrailer();
+            }
+        });
+
+        // Проверка при загрузке
+        window.addEventListener('load', function() {
+            console.log('=== ПРОВЕРКА ЭЛЕМЕНТОВ (страница фильма) ===');
+            const modal = document.getElementById('trailerModal');
+            const iframe = document.getElementById('trailerFrame');
+            const trailerBtn = document.querySelector('.btn-trailer-large');
+
+            console.log('Модальное окно:', modal);
+            console.log('iframe:', iframe);
+            console.log('Кнопка трейлера:', trailerBtn);
+
+            if (trailerBtn) {
+                console.log('onclick атрибут:', trailerBtn.getAttribute('onclick'));
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="{{ user_theme }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Каталог фильмов</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="container">
+    <header>
+        <div class="header-top">
+            <h1>🎬 Каталог фильмов</h1>
+            <p class="subtitle">Ваш гид в мире кино</p>
+        </div>
+        <nav class="header-nav">
+            {% if current_user.is_authenticated %}
+            <span class="user-greeting">👤 {{ current_user.username }}</span>
+            <a href="{{ url_for('profile') }}">Профиль</a>
+            <a href="{{ url_for('recommendations') }}">Рекомендации</a>
+            <a href="{{ url_for('logout') }}">Выход</a>
+            <form method="POST" action="{{ url_for('toggle_theme') }}" class="theme-toggle">
+                <input type="hidden" name="theme" value="{% if user_theme == 'light' %}dark{% else %}light{% endif %}">
+                <button type="submit" class="theme-btn">
+                    {% if user_theme == 'light' %}🌙 Темная{% else %}☀️ Светлая{% endif %}
+                </button>
+            </form>
+            {% else %}
+            <a href="{{ url_for('login') }}">Вход</a>
+            <a href="{{ url_for('register') }}">Регистрация</a>
+            {% endif %}
+        </nav>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    {% for category, message in messages %}
+    <div class="alert alert-{{ category }}">{{ message }}</div>
+    {% endfor %}
+    {% endif %}
+    {% endwith %}
+
+    <div class="search-section">
+        <div class="search-container">
+            <input type="text"
+                   id="searchInput"
+                   class="search-input"
+                   placeholder="🔍 Поиск по названию или жанру..."
+                   value="{{ search_query }}">
+            <div id="searchResults" class="search-results"></div>
+        </div>
+
+        {% if search_query %}
+        <div class="search-info">
+            <p>Результаты поиска: <strong>{{ total_movies }}</strong> фильмов</p>
+            <a href="{{ url_for('index') }}" class="clear-search">✖ Сбросить</a>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="filter-section">
+        <label>Сортировка:</label>
+        <a href="/?sort=rating_desc{% if search_query %}&search={{ search_query }}{% endif %}"
+           class="filter-btn {% if sort_by == 'rating_desc' %}active{% endif %}">⭐ IMDB ↓</a>
+        <a href="/?sort=rating_asc{% if search_query %}&search={{ search_query }}{% endif %}"
+           class="filter-btn {% if sort_by == 'rating_asc' %}active{% endif %}">⭐ IMDB ↑</a>
+        <a href="/?sort=user_rating_desc{% if search_query %}&search={{ search_query }}{% endif %}"
+           class="filter-btn {% if sort_by == 'user_rating_desc' %}active{% endif %}">👥 Польз. ↓</a>
+        <a href="/?sort=user_rating_asc{% if search_query %}&search={{ search_query }}{% endif %}"
+           class="filter-btn {% if sort_by == 'user_rating_asc' %}active{% endif %}">👥 Польз. ↑</a>
+        <a href="/?sort=year_desc{% if search_query %}&search={{ search_query }}{% endif %}"
+           class="filter-btn {% if sort_by == 'year_desc' %}active{% endif %}">📅 Год ↓</a>
+        <a href="/?sort=year_asc{% if search_query %}&search={{ search_query }}{% endif %}"
+           class="filter-btn {% if sort_by == 'year_asc' %}active{% endif %}">📅 Год ↑</a>
+        <a href="/?sort=title_asc{% if search_query %}&search={{ search_query }}{% endif %}"
+           class="filter-btn {% if sort_by == 'title_asc' %}active{% endif %}">🔤 А-Я</a>
+        <a href="/?sort=title_desc{% if search_query %}&search={{ search_query }}{% endif %}"
+           class="filter-btn {% if sort_by == 'title_desc' %}active{% endif %}">🔤 Я-А</a>
+    </div>
+
+    <div class="movies-grid">
+        {% if movies %}
+        {% for movie in movies %}
+        <div class="movie-card" onclick="window.location.href='{{ url_for('movie_detail', movie_id=movie.id) }}'"
+             style="cursor: pointer;">
+            <div class="movie-header">
+                <h2 class="movie-title">{{ movie.title }}</h2>
+                <span class="rating {% if movie.rating >= 8.5 %}excellent{% elif movie.rating >= 8.0 %}good{% elif movie.rating >= 7.0 %}average{% else %}low{% endif %}">
+                            ⭐ {{ movie.rating }}
+                        </span>
+            </div>
+            <div class="movie-info">
+                <p><strong>Год:</strong> {{ movie.year }}</p>
+                <p><strong>Жанр:</strong> <span class="genre-tag">{{ movie.genre }}</span></p>
+                {% if movie.user_rating %}
+                <p><strong>Оценка пользователей:</strong>
+                    <span class="user-rating">👥 {{ movie.user_rating }}/10</span>
+                    <span class="comments-count">({{ movie.comments_count }} отз.)</span>
+                </p>
+                {% else %}
+                <p><strong>Отзывов:</strong> <span class="no-reviews">Пока нет</span></p>
+                {% endif %}
+            </div>
+            <div class="movie-actions" onclick="event.stopPropagation();">
+                <a href="{{ url_for('movie_detail', movie_id=movie.id) }}" class="btn-view">Подробнее</a>
+                {% if current_user.is_authenticated %}
+                <form method="POST" action="{{ url_for('add_to_watchlater', movie_id=movie.id) }}"
+                      style="display:inline;">
+                    <button type="submit" class="btn-watchlater" onclick="event.stopPropagation();">📺</button>
+                </form>
+                {% endif %}
+                {% if movie.trailer %}
+                <button type="button" onclick="event.stopPropagation(); openTrailer('{{ movie.trailer }}');"
+                        class="btn-trailer">▶️ Трейлер
+                </button>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="no-results">
+            <p>Фильмы не найдены</p>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if total_pages > 1 %}
+    <div class="pagination">
+        {% if current_page > 1 %}
+        <a href="?page={{ current_page - 1 }}{% if search_query %}&search={{ search_query }}{% endif %}{% if sort_by %}&sort={{ sort_by }}{% endif %}"
+           class="page-btn">← Назад</a>
+        {% endif %}
+
+        {% for page in range(1, total_pages + 1) %}
+        {% if page == current_page %}
+        <span class="page-btn active">{{ page }}</span>
+        {% elif page <= 3 or page > total_pages - 3 or (page >= current_page - 1 and page <= current_page + 1) %}
+        <a href="?page={{ page }}{% if search_query %}&search={{ search_query }}{% endif %}{% if sort_by %}&sort={{ sort_by }}{% endif %}"
+           class="page-btn">{{ page }}</a>
+        {% elif page == 4 or page == total_pages - 3 %}
+        <span class="page-dots">...</span>
+        {% endif %}
+        {% endfor %}
+
+        {% if current_page < total_pages %}
+        <a href="?page={{ current_page + 1 }}{% if search_query %}&search={{ search_query }}{% endif %}{% if sort_by %}&sort={{ sort_by }}{% endif %}"
+           class="page-btn">Вперёд →</a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <footer>
+        <p>© 2026 Каталог фильмов. Всего фильмов: {{ total_movies }}</p>
+    </footer>
+</div>
+
+<div id="trailerModal" class="modal" style="display: none;">
+    <div class="modal-overlay" onclick="closeTrailer()"></div>
+    <div class="modal-content">
+        <button class="close-modal" onclick="closeTrailer()">&times;</button>
+        <div class="video-wrapper">
+            <iframe id="trailerFrame" width="100%" height="100%" frameborder="0"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowfullscreen></iframe>
+        </div>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

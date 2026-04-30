@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="{{ user_theme }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Рекомендации</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>🎯 Рекомендации для вас</h1>
+        <nav class="header-nav">
+            <a href="{{ url_for('index') }}">← На главную</a>
+            <a href="{{ url_for('profile') }}">Профиль</a>
+        </nav>
+    </header>
+
+    <div class="recommendations-info">
+        <p>На основе ваших оценок мы подобрали фильмы, которые могут вам понравиться</p>
+    </div>
+
+    <div class="movies-grid">
+        {% for movie in movies %}
+        <div class="movie-card" onclick="window.location.href='{{ url_for('movie_detail', movie_id=movie.id) }}'"
+             style="cursor: pointer;">
+            <div class="movie-header">
+                <h2 class="movie-title">{{ movie.title }}</h2>
+                <span class="rating excellent">⭐ {{ movie.rating }}</span>
+            </div>
+            <div class="movie-info">
+                <p><strong>Год:</strong> {{ movie.year }}</p>
+                <p><strong>Жанр:</strong> <span class="genre-tag">{{ movie.genre }}</span></p>
+            </div>
+            <div class="movie-actions" onclick="event.stopPropagation();">
+                <a href="{{ url_for('movie_detail', movie_id=movie.id) }}" class="btn-view">Подробнее</a>
+                <form method="POST" action="{{ url_for('add_to_watchlater', movie_id=movie.id) }}"
+                      style="display:inline;">
+                    <button type="submit" class="btn-watchlater">📺 Позже</button>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+</body>
+</html>
