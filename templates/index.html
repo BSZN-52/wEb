@@ -94,7 +94,13 @@
                 <p><strong>Жанр:</strong> <span class="genre-tag">{{ movie.genre }}</span></p>
                 {% if movie.user_rating %}
                 <p><strong>Оценка пользователей:</strong>
-                    <span class="user-rating">👥 {{ movie.user_rating }}/10</span>
+                     <span class="user-rating">👥
+                         {% if movie.user_rating == movie.user_rating|int %}
+                            {{ movie.user_rating|int }}/10
+                         {% else %}
+                            {{ "%.1f"|format(movie.user_rating) }}/10
+                         {% endif %}
+                     </span>
                     <span class="comments-count">({{ movie.comments_count }} отз.)</span>
                 </p>
                 {% else %}

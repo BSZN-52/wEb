@@ -68,7 +68,13 @@
                 {% if stats.avg_rating %}
                 <div class="stat-item">
                     <span class="stat-label">Оценка пользователей</span>
-                    <span class="stat-value user-rating">👥 {{ "%.1f"|format(stats.avg_rating) }}/10</span>
+                    <span class="stat-value user-rating">👥
+                        {% if stats.avg_rating == stats.avg_rating|int %}
+                            {{ stats.avg_rating|int }}/10
+                        {% else %}
+                            {{ "%.1f"|format(stats.avg_rating) }}/10
+                        {% endif %}
+                    </span>
                 </div>
                 {% endif %}
                 <div class="stat-item">
