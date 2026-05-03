@@ -90,6 +90,64 @@
         </div>
     </div>
 </div>
+<div class="profile-actions">
+    <a href="{{ url_for('recommendations') }}" class="profile-action-btn">
+        🎯 Рекомендации для вас
+    </a>
+    <a href="{{ url_for('create_playlist') }}" class="profile-action-btn">
+        ➕ Создать подборку
+    </a>
+</div>
+
+<div class="profile-section">
+    <h2>📺 Смотреть позже ({{ watch_later|length }})</h2>
+    {% if watch_later %}
+    <div class="movies-grid">
+        {% for item in watch_later %}
+        <div class="movie-card">
+            <div class="movie-header">
+                <h3>{{ item.movie.title }}</h3>
+                <span class="rating excellent">⭐ {{ item.movie.rating }}</span>
+            </div>
+            <div class="movie-info">
+                <p><strong>Год:</strong> {{ item.movie.year }}</p>
+                <p><strong>Жанр:</strong> {{ item.movie.genre }}</p>
+            </div>
+            <div class="movie-actions">
+                <a href="{{ url_for('movie_detail', movie_id=item.movie.id) }}" class="btn-view">Открыть</a>
+                <form method="POST" action="{{ url_for('remove_from_watchlater', movie_id=item.movie.id) }}"
+                      style="display:inline;">
+                    <button type="submit" class="btn-delete">🗑️</button>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="no-data">Список пуст</p>
+    {% endif %}
+</div>
+
+<div class="profile-section">
+    <h2>📚 Мои подборки ({{ playlists|length }})</h2>
+    {% if playlists %}
+    <div class="playlists-grid">
+        {% for playlist in playlists %}
+        <div class="playlist-card">
+            <h3>{{ playlist.name }}</h3>
+            <p class="playlist-desc">{{ playlist.description or 'Без описания' }}</p>
+            <div class="playlist-meta">
+                <span>📽️ {{ playlist.movies|length }} фильмов</span>
+                <span>{{ '🌐 Публичная' if playlist.is_public else '🔒 Приватная' }}</span>
+            </div>
+            <a href="{{ url_for('view_playlist', playlist_id=playlist.id) }}" class="btn-view">Открыть</a>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="no-data">У вас пока нет подборок</p>
+    {% endif %}
+</div>
 
 <script>
     function toggleProfileComment(btn) {
